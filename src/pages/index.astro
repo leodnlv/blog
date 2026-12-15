@@ -1,0 +1,58 @@
+---
+import Base from "@/layouts/Base.astro";
+import PostList from "@/components/PostList.astro";
+import { getAllPosts } from "@/utils/content";
+import { getConfig } from "@/utils/config";
+
+const siteConfig = await getConfig();
+const allPosts = await getAllPosts();
+const recentPosts = allPosts.slice(0, 8);
+---
+
+<Base>
+  <section class="home-intro">
+    <p class="home-intro-text">
+      {siteConfig.description || "A minimalist personal publishing space. Notes, essays, and experiments."}
+    </p>
+  </section>
+
+  <section class="home-writing">
+    <h2>{siteConfig.ui?.writing || "Writing"}</h2>
+    <PostList
+      posts={recentPosts}
+      showYear={true}
+      showTags={true}
+      showInboundCounts={siteConfig.features?.backlinks !== false}
+    />
+
+    <p class="home-archive-link">
+      <a href="/posts">{siteConfig.ui?.allPosts || "All posts"} ({allPosts.length}) →</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .home-intro {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .home-intro-text {
+    font-size: 1.1rem;
+    line-height: 1.65;
+    margin: 0;
+  }
+
+  .home-writing h2 {
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+    margin-top: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .home-archive-link {
+    margin-top: 2rem;
+    font-size: 0.95rem;
+  }
+</style>
