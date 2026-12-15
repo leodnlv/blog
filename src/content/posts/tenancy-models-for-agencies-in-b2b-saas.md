@@ -41,7 +41,7 @@ This is common with design and creative agencies, which produce work in their ow
 
 ### Option 1: The agency creates one tenant for all clients
 
-![Option 1 – One tenant for all clients](/images/posts/tenancy/option-1-single-tenant.png)
+![Option 1 – One tenant for all clients](/images/posts/tenancy/option-1.png)
 
 The agency puts every client into a single tenant and separates them with folders, tags or naming conventions. It's the least admin for the agency: one contract, one bill, one member list. To your product it looks like one ordinary customer, and it has no idea who the agency's clients are.
 
@@ -56,7 +56,7 @@ If you see agencies doing this, it's a sign your product makes multiple tenants 
 
 ### Option 2: The agency creates a tenant per client
 
-![Option 2 – One tenant per client](/images/posts/tenancy/option-2-tenant-per-client.png)
+![Option 2 – One tenant per client](/images/posts/tenancy/option-2.png)
 
 Your product has no concept of an agency, so the agency fakes one: it creates a separate tenant for each client and invites its own staff into each one.
 
@@ -69,7 +69,7 @@ This is far safer than Option 1, but every cross-client task lands on the agency
 
 ### Option 3: The agency is a supertenant with a tenant per client
 
-![Option 3 – Agency as a supertenant](/images/posts/tenancy/option-3-agency-as-supertenant.png)
+![Option 3 – Agency as a supertenant](/images/posts/tenancy/option-3.png)
 
 Your product knows about agencies explicitly. The agency gets its own account, the supertenant, and creates a tenant under it for each client. It's Option 2 with the missing link put back.
 
@@ -83,7 +83,7 @@ This is the only option where your product actually understands the relationship
 
 ### Option 4: The client is the tenant
 
-![Option 4 – Client as a tenant](/images/posts/tenancy/option-4-client-as-tenant.png)
+![Option 4 – Client as a tenant](/images/posts/tenancy/option-4.png)
 
 Here the client is your customer. Each client signs up for your product, signs the contract and pays the bill. It then invites the agency's employees into its tenant, alongside its own staff.
 
@@ -143,55 +143,55 @@ In the simple case, one organization owns one tenant, pays for it, and every use
 ### Schema
 
 ```sql
-create table organizations (
-  id         uuid primary key default gen_random_uuid(),
-  name       text not null,
-  kind       text not null check (kind in ('client', 'agency')),
-  created_at timestamptz not null default now()
+CREATE TABLE organizations (
+  id         UUID PRIMARY KEY DEFAULT GEN_RANDOM_UUID(),
+  name       TEXT NOT NULL,
+  kind       TEXT NOT NULL CHECK (kind IN ('client', 'agency')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-create table users (
-  id         uuid primary key default gen_random_uuid(),
-  email      text not null unique,
-  created_at timestamptz not null default now()
+CREATE TABLE users (
+  id         UUID PRIMARY KEY DEFAULT GEN_RANDOM_UUID(),
+  email      TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-create table org_members (
-  org_id  uuid not null references organizations on delete cascade,
-  user_id uuid not null references users on delete cascade,
-  role    text not null check (role in ('admin', 'member')),
-  primary key (org_id, user_id)
+CREATE TABLE org_members (
+  org_id  UUID NOT NULL REFERENCES organizations ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE,
+  role    TEXT NOT NULL CHECK (role IN ('admin', 'member')),
+  PRIMARY KEY (org_id, user_id)
 );
 
-create table tenants (
-  id           uuid primary key default gen_random_uuid(),
-  name         text not null,
-  owner_org_id uuid not null references organizations,
-  created_at   timestamptz not null default now()
+CREATE TABLE tenants (
+  id           UUID PRIMARY KEY DEFAULT GEN_RANDOM_UUID(),
+  name         TEXT NOT NULL,
+  owner_org_id UUID NOT NULL REFERENCES organizations,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-create table memberships (
-  tenant_id uuid not null references tenants on delete cascade,
-  user_id   uuid not null references users on delete cascade,
-  role      text not null check (role in ('admin', 'editor', 'viewer')),
-  agency_id uuid references organizations,
-  primary key (tenant_id, user_id)
+CREATE TABLE memberships (
+  tenant_id UUID NOT NULL REFERENCES tenants ON DELETE CASCADE,
+  user_id   UUID NOT NULL REFERENCES users ON DELETE CASCADE,
+  role      TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
+  agency_id UUID REFERENCES organizations,
+  PRIMARY KEY (tenant_id, user_id)
 );
 ```
 
 A few choices worth pointing out:
 
 - **Users don't belong to a tenant.** They belong to tenants through `memberships`, so one login can work across many tenants. Agency employees need this from day one.
-- **`agency_id` records why a user has access.** `null` means the tenant's own organization invited them. A value means an agency put them there. This one nullable column is what makes clean offboarding possible.
+- **`agency_id` records why a user has access.** `NULL` means the tenant's own organization invited them. A value means an agency put them there. This one nullable column is what makes clean offboarding possible.
 
 Every table that holds customer content carries a `tenant_id`, and nothing else about ownership:
 
 ```sql
-create table assets (
-  id         uuid primary key default gen_random_uuid(),
-  tenant_id  uuid not null references tenants on delete cascade,
-  title      text not null,
-  created_at timestamptz not null default now()
+CREATE TABLE assets (
+  id         UUID PRIMARY KEY DEFAULT GEN_RANDOM_UUID(),
+  tenant_id  UUID NOT NULL REFERENCES tenants ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
 
@@ -204,12 +204,12 @@ Content points at the tenant, never at an organization. That's what makes owners
 **Option 2 – a tenant per client.** The agency is both owner and payer of each tenant. Its clients may not exist in `organizations` at all.
 
 ```sql
-insert into tenants (name, owner_org_id)
-values ('Foo campaigns', :agency_id),
+INSERT INTO tenants (name, owner_org_id)
+VALUES ('Foo campaigns', :agency_id),
        ('Bar campaigns', :agency_id);
 ```
 
-Memberships have `agency_id = null`, because the owner invited its own staff.
+Memberships have `agency_id = NULL`, because the owner invited its own staff.
 
 In Part 1, nothing linked these tenants to each other. Here the shared `owner_org_id` already does, so even a product that hasn't built Option 3 yet knows both tenants belong to the same agency.
 
@@ -218,11 +218,11 @@ In Part 1, nothing linked these tenants to each other. Here the shared `owner_or
 **Option 4 – the client is the tenant.** The client owns and pays. Agency employees are ordinary members. If your product knows which agency they came from, record it. If it doesn't, they look like any other member, and that's exactly the Option 4 offboarding problem.
 
 ```sql
-insert into tenants (name, owner_org_id)
-values ('Foo', :foo_id);
+INSERT INTO tenants (name, owner_org_id)
+VALUES ('Foo', :foo_id);
 
-insert into memberships (tenant_id, user_id, role, agency_id)
-values (:foo_tenant_id, :foo_employee_id, 'admin', null),
+INSERT INTO memberships (tenant_id, user_id, role, agency_id)
+VALUES (:foo_tenant_id, :foo_employee_id, 'admin', NULL),
        (:foo_tenant_id, :agency_employee_id, 'editor', :agency_id);
 ```
 
@@ -233,9 +233,9 @@ The point is that all four options are rows, not schemas. The same tables hold a
 This is where the schema pays for itself. When Foo ends its contract with the agency, one statement removes every membership the agency's people had in its tenant:
 
 ```sql
-delete from memberships
-where tenant_id = :foo_tenant_id
-  and agency_id = :agency_id;
+DELETE FROM memberships
+WHERE tenant_id = :foo_tenant_id
+  AND agency_id = :agency_id;
 ```
 
 Foo's own employees are untouched. Nobody has to compare a member list against a spreadsheet of agency staff.
@@ -247,17 +247,17 @@ Without `agency_id`, this is the Option 4 problem from Part 1: a person at Foo g
 The client from Part 1 that brings work in-house and wants to keep what the agency produced: the agency created the tenant (Option 2 or 3), and now Foo takes it over.
 
 ```sql
-begin;
+BEGIN;
 
-insert into organizations (name, kind)
-values ('Foo', 'client')
-returning id;
+INSERT INTO organizations (name, kind)
+VALUES ('Foo', 'client')
+RETURNING id;
 
-update tenants
-set owner_org_id = :foo_id
-where id = :foo_tenant_id;
+UPDATE tenants
+SET owner_org_id = :foo_id
+WHERE id = :foo_tenant_id;
 
-commit;
+COMMIT;
 ```
 
 No content is copied, because content references the tenant and the tenant didn't change. Foo's people are added as members, the agency's people stay or go depending on what the two companies agreed (the offboarding query above removes them), and every asset, comment and history entry stays where it was.
@@ -269,7 +269,7 @@ Compare that with a model where content references the paying organization direc
 Option 1, the single tenant for all clients, usually ends up looking like this:
 
 ```sql
-alter table assets add column client_name text;
+ALTER TABLE assets ADD COLUMN client_name TEXT;
 ```
 
 The agency, or your product team trying to help it, starts separating clients with a column inside one tenant. Tenant isolation can't help here, because every row belongs to the same tenant and every agency employee is a member of it. Isolation now depends on every query, every search index, every export and every integration remembering to filter by `client_name`. That's exactly the mistake tenants exist to prevent, reintroduced one level down.
@@ -280,7 +280,7 @@ If agencies ask for this, they're telling you that managing many tenants is too 
 
 The schema above is the foundation. Two things are worth building on top of it:
 
-- **Let the database enforce isolation.** Filtering by `tenant_id` in application code works until someone forgets a `where` clause. PostgreSQL's [row-level security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) can make sure each query only returns rows from tenants the current user is a member of, so a forgotten filter returns nothing instead of another client's data.
+- **Let the database enforce isolation.** Filtering by `tenant_id` in application code works until someone forgets a `WHERE` clause. PostgreSQL's [row-level security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) can make sure each query only returns rows from tenants the current user is a member of, so a forgotten filter returns nothing instead of another client's data.
 - **Keep the rules for who can manage access in one place.** In Options 1, 2 and 4, tenant admins invite people. Option 3 adds admins of the agency that owns the tenant. Write that rule down once, in a database function or a single service, so the API, the admin UI and background jobs can't disagree about it.
 
 ---
