@@ -6,6 +6,8 @@ tags: ["software"]
 description: "What happens when the people using your product aren't the people paying for it?"
 ---
 
+**Disclaimer**: Yes this is written by AI, but me (human) came up with the idea and carefully curated AI to keep it focused. Now back to the topic.
+
 Most B2B SaaS products start with a simple assumption: a customer signs up, gets a workspace, and invites their colleagues. One company, one tenant, one bill. The people inside the tenant all work for the company that pays for it.
 
 That assumption holds until the first agency shows up.
@@ -130,11 +132,11 @@ The examples use PostgreSQL 14 or later. The schema is deliberately minimal so t
 
 Most tenancy models that break under agencies do so because they merge concepts that are only identical in the simple case:
 
-| Concept          | Question it answers                         |
-| ---------------- | ------------------------------------------- |
-| **User**         | Who is this person?                         |
-| **Organization** | Which legal entity is this? Who signs and pays? |
-| **Tenant**       | Where is the data, and what's its isolation boundary? |
+| Concept          | Question it answers                                          |
+| ---------------- | ------------------------------------------------------------ |
+| **User**         | Who is this person?                                          |
+| **Organization** | Which legal entity is this? Who signs and pays?              |
+| **Tenant**       | Where is the data, and what's its isolation boundary?        |
 | **Membership**   | Which tenants can this user access, with what role, and why? |
 
 In the simple case, one organization owns one tenant, pays for it, and every user in it works there. Collapsing those into a single `companies` table works fine until it doesn't.
