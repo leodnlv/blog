@@ -11,25 +11,18 @@
   let { years }: Props = $props();
 
   const READ_LINE = 128;
-  const FOOTER_GAP = 24;
 
-  const numberedYears = $derived(
-    years.filter(({ year }) => /^\d{4}$/.test(year)),
-  );
   const displayYear = (year: string) => (/^\d{4}$/.test(year) ? year : "Ø");
   const firstYear = $derived(years[0]?.year ?? "");
   let activeYear = $state<string>();
   let currentYear = $derived(activeYear ?? firstYear);
   let progress = $state(0);
-  let footerLift = $state(0);
   let listElement = $state<HTMLUListElement>();
 
   onMount(() => {
     const yearAnchors = years
       .map(({ year }) => document.getElementById(yearSectionId(year)))
       .filter((anchor): anchor is HTMLElement => anchor !== null);
-    const footer = document.querySelector<HTMLElement>("footer");
-    const footerPanel = footer?.firstElementChild as HTMLElement | null;
 
     if (yearAnchors.length === 0 || !listElement) return;
 
@@ -49,28 +42,8 @@
       progress = activeLink.offsetTop + activeLink.offsetHeight;
     };
 
-    const updateFooterLift = () => {
-      const number = document.querySelector<HTMLElement>(
-        ".year-watermark__number",
-      );
-      if (!number || !footer) return;
-
-      const fontSize = Number.parseFloat(getComputedStyle(number).fontSize);
-      const baseBottom = window.innerHeight + fontSize * 0.16;
-      const footerTop = (footerPanel ?? footer).getBoundingClientRect().top;
-      const nextFooterLift = Math.max(
-        0,
-        baseBottom - footerTop + FOOTER_GAP,
-      );
-
-      if (Math.abs(footerLift - nextFooterLift) > 0.5) {
-        footerLift = nextFooterLift;
-      }
-    };
-
     const updateActiveYear = () => {
       frame = undefined;
-      updateFooterLift();
 
       let nextIndex = 0;
 
@@ -111,7 +84,6 @@
 
       currentIndex = index;
       activate(index);
-      updateFooterLift();
       hashLockUntil = performance.now() + 400;
     };
 
@@ -145,23 +117,6 @@
     };
   });
 </script>
-
-<div
-  class="year-watermark"
-  aria-hidden="true"
-  style={`--year-lift: ${-footerLift}px`}
->
-  {#each numberedYears as item (item.year)}
-    <span class="year-watermark__number" data-active={currentYear === item.year}>
-      <span class="year-watermark__year year-watermark__year--full">
-        {item.year}
-      </span>
-      <span class="year-watermark__year year-watermark__year--short">
-        {item.year.slice(-2)}
-      </span>
-    </span>
-  {/each}
-</div>
 
 {#if years.length > 1}
   <aside class="side-rail">
@@ -216,69 +171,3 @@
   </aside>
 {/if}
 
-<style>
-  .year-watermark {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-    user-select: none;
-  }
-
-  :global(html:not(.js)) .year-watermark {
-    display: none;
-  }
-
-  .year-watermark__number {
-    position: absolute;
-    inset-inline-end: -0.04em;
-    inset-block-end: -0.16em;
-    color: var(--year-watermark);
-    font-family: var(--font-ui);
-    font-size: clamp(9rem, 27vw, 27rem);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.055em;
-    line-height: 0.72;
-    opacity: 0;
-    transform: translateY(0.05em);
-    translate: 0 var(--year-lift, 0px);
-    transition-property: opacity, transform, translate;
-    transition-duration: 600ms, 800ms, 450ms;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .year-watermark__number[data-active="true"] {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .year-watermark__year {
-    display: block;
-  }
-
-  .year-watermark__year--short {
-    display: none;
-  }
-
-  @media (max-width: 63.999rem) {
-    .year-watermark__number {
-      font-size: clamp(13rem, 42vw, 20rem);
-    }
-
-    .year-watermark__year--full {
-      display: none;
-    }
-
-    .year-watermark__year--short {
-      display: block;
-    }
-  }
-
-  @media print {
-    .year-watermark {
-      display: none;
-    }
-  }
-</style>
