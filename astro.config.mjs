@@ -1,74 +1,47 @@
-// @ts-check
-import { defineConfig } from 'astro/config';
-import { satteri } from '@astrojs/markdown-satteri';
-import mdx from '@astrojs/mdx';
-import sitemap from '@astrojs/sitemap';
+import { defineConfig, passthroughImageService } from "astro/config";
+import svelte from "@astrojs/svelte";
+import { satteri } from "@astrojs/markdown-satteri";
+import tailwindcss from "@tailwindcss/vite";
+import Icons from "unplugin-icons/vite";
+import satteriNoblogChildLinks from "./src/lib/satteri-noblog-child-links.js";
+import satteriNoblogSummary from "./src/lib/satteri-noblog-summary.js";
 
-import {
-  wikilinkResolver,
-  directiveToHtml,
-  obsidianTextFormatting,
-  blockquoteAttribution,
-} from './src/plugins/satteri.ts';
-import {
-  resolveVaultImagePaths,
-  imageAttributes,
-  galleryGrouping,
-  imageCaption,
-} from './src/plugins/satteri-gallery.ts';
-import { sourceGutter } from './src/plugins/satteri-gutter.ts';
-import { math } from './src/plugins/satteri-math.ts';
-import { noteFileLinks } from './src/plugins/satteri-note-links.ts';
-import { callout } from './src/plugins/satteri-callout.ts';
-
-// astro:env isn't available yet at config-load time, so read .env directly.
-try {
-  process.loadEnvFile();
-} catch {
-  // no .env file — SITE_URL must already be set in the environment
-}
+// Pages project sites live under /<repo>; set BASE_PATH for those builds.
+// A custom domain serves from the root and keeps the default.
+const base = process.env.BASE_PATH || "/";
 
 // https://astro.build/config
 export default defineConfig({
-  site: process.env.SITE_URL,
-  experimental: {
-    contentIntellisense: true,
+  integrations: [svelte()],
+  vite: {
+    resolve: {
+      alias: {
+        "@icons": "~icons",
+      },
+    },
+    plugins: [tailwindcss(), Icons({ compiler: "svelte" })],
   },
-  integrations: [mdx(), sitemap()],
-
+  redirects: {
+    "/blog": "/",
+  },
+  compressHTML: true,
+  site: process.env.SITE_URL || "https://blog.leodnlv.com",
+  base,
+  prefetch: {
+    prefetchAll: true,
+  },
+  image: {
+    service: passthroughImageService(),
+  },
   markdown: {
     processor: satteri({
-      mdastPlugins: [
-        callout,
-        math,
-        directiveToHtml,
-        obsidianTextFormatting,
-        resolveVaultImagePaths,
-        noteFileLinks,
-      ],
-      hastPlugins: [
-        wikilinkResolver,
-        imageAttributes,
-        galleryGrouping,
-        imageCaption,
-        blockquoteAttribution,
-        sourceGutter,
-      ],
       features: {
-        math: true,
-        wikilinks: true,
-        directive: true,
-        smartPunctuation: { quotes: true, dashes: true, ellipses: true },
-        gfm: {
-          footnotes: {
-            label: "Footnotes",
-            backContent: "↑",
-            backLabel: "Back to reference {reference}",
-          },
-        },
-        subscript: true,
-        superscript: true,
+        rawHtml: true,
       },
+      hastPlugins: [satteriNoblogChildLinks({ base }), satteriNoblogSummary()],
     }),
+    shikiConfig: {
+      theme: "css-variables",
+    },
   },
 });

@@ -1,58 +1,58 @@
 ---
-import Base from "@/layouts/Base.astro";
-import PostList from "@/components/PostList.astro";
-import { getAllPosts } from "@/utils/content";
-import { getConfig } from "@/utils/config";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import BlogYears from "@/lib/components/site/blog-years.svelte";
+import PostList from "@/lib/components/site/post-list.svelte";
+import { getPostSummaries } from "@/lib/posts";
+import type { PostSummary } from "@/lib/types";
+import { yearSectionId } from "@/lib/utils";
 
-const siteConfig = await getConfig();
-const allPosts = await getAllPosts();
-const recentPosts = allPosts.slice(0, 8);
+const posts = getPostSummaries();
+
+function postYear(pubDate: string) {
+  return /^(\d{4})/.exec(pubDate.trim())?.[1] ?? "Undated";
+}
+
+const yearGroups = posts.reduce<{ year: string; posts: PostSummary[] }[]>(
+  (groups, post) => {
+    const year = postYear(post.pubDate);
+    const group = groups.at(-1);
+
+    if (group?.year === year) {
+      group.posts.push(post);
+    } else {
+      groups.push({ year, posts: [post] });
+    }
+
+    return groups;
+  },
+  [],
+);
+
+const years = yearGroups.map(({ year, posts }) => ({
+  year,
+  count: posts.length,
+}));
+
+const anchorIds: Record<string, string> = {};
+for (const { year, posts: yearPosts } of yearGroups) {
+  const latest = yearPosts[0];
+  if (latest) anchorIds[latest.url] = yearSectionId(year);
+}
 ---
 
-<Base>
-  <section class="home-intro">
-    <p class="home-intro-text">
-      {siteConfig.description || "A minimalist personal publishing space. Notes, essays, and experiments."}
-    </p>
-  </section>
+<BaseLayout mainClass="pb-8 pt-4 sm:pb-10 sm:pt-5">
+  <h1 class="sr-only">Blog</h1>
+  <div id="blog-archive" class="relative">
+    <BlogYears {years} client:load />
 
-  <section class="home-writing">
-    <h2>{siteConfig.ui?.writing || "Writing"}</h2>
-    <PostList
-      posts={recentPosts}
-      showYear={true}
-      showTags={true}
-      showInboundCounts={siteConfig.features?.backlinks !== false}
-    />
-
-    <p class="home-archive-link">
-      <a href="/posts">{siteConfig.ui?.allPosts || "All posts"} ({allPosts.length}) →</a>
-    </p>
-  </section>
-</Base>
-
-<style>
-  .home-intro {
-    margin-bottom: 2.5rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .home-intro-text {
-    font-size: 1.1rem;
-    line-height: 1.65;
-    margin: 0;
-  }
-
-  .home-writing h2 {
-    font-size: 1.25rem;
-    letter-spacing: -0.01em;
-    margin-top: 1rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .home-archive-link {
-    margin-top: 2rem;
-    font-size: 0.95rem;
-  }
-</style>
+    {
+      posts.length === 0 ? (
+        <p class="m-0 font-mono text-meta text-muted-foreground">
+          No posts yet.
+        </p>
+      ) : (
+        <PostList {posts} {anchorIds} />
+      )
+    }
+  </div>
+</BaseLayout>
