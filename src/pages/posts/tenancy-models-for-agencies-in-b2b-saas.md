@@ -31,15 +31,6 @@ This article has two parts. The first is for everyone: product managers, founder
 
 The tension in this article comes from the fact that "tenant" and "customer" stop meaning the same thing once agencies are involved.
 
-In the first three options, the agency is your customer:
-
-- Companies Foo and Bar work with the agency, not with your product.
-- Foo and Bar, and their employees, may not even know the agency uses your product.
-- Almost every user is an agency employee.
-- The agency decides whether your product's cost shows up in what it charges its clients.
-
-This is common with design and creative agencies, which produce work in their own tools and deliver the result. What differs between the three is how the agency keeps its clients apart, and how much your product knows about it.
-
 ### Option 1: The agency creates one tenant for all clients
 
 ![Option 1 – One tenant for all clients](/images/posts/tenancy/option-1.png)
