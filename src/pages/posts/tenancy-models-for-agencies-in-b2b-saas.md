@@ -6,8 +6,6 @@ tags: ["software"]
 description: "What happens when the people using your product aren't the people paying for it?"
 ---
 
-**Disclaimer**: Yes this is written by AI, but me (human) came up with the idea and carefully curated AI to keep it focused. Now back to the topic.
-
 Most B2B SaaS products start with a simple assumption: a customer signs up, gets a workspace, and invites their colleagues. One company, one tenant, one bill. The people inside the tenant all work for the company that pays for it.
 
 That assumption holds until the first agency shows up.
@@ -191,7 +189,7 @@ Content points at the tenant, never at an organization. That's what makes owners
 
 ### Mapping the four options onto the schema
 
-**Option 1 – one tenant for all clients.** One tenant, owned and paid for by the agency. There's nothing to map: the schema can't separate clients inside a tenant, and shouldn't try. See the anti-pattern at the end of this part.
+**Option 1 – one tenant for all clients.** One tenant, owned and paid for by the agency. There's nothing to map: the schema can't separate clients inside a tenant, and shouldn't try.
 
 **Option 2 – a tenant per client.** The agency is both owner and payer of each tenant. Its clients may not exist in `organizations` at all.
 
@@ -255,18 +253,6 @@ COMMIT;
 No content is copied, because content references the tenant and the tenant didn't change. Foo's people are added as members, the agency's people stay or go depending on what the two companies agreed (the offboarding query above removes them), and every asset, comment and history entry stays where it was.
 
 Compare that with a model where content references the paying organization directly. The same handover is a data migration across every content table, done under time pressure, for a customer who is deciding whether to stay.
-
-### The anti-pattern, in SQL
-
-Option 1, the single tenant for all clients, usually ends up looking like this:
-
-```sql
-ALTER TABLE assets ADD COLUMN client_name TEXT;
-```
-
-The agency, or your product team trying to help it, starts separating clients with a column inside one tenant. Tenant isolation can't help here, because every row belongs to the same tenant and every agency employee is a member of it. Isolation now depends on every query, every search index, every export and every integration remembering to filter by `client_name`. That's exactly the mistake tenants exist to prevent, reintroduced one level down.
-
-If agencies ask for this, they're telling you that managing many tenants is too hard. A tenant switcher, bulk invites across tenants, and the supertenant from Option 3 solve the actual problem.
 
 ### Useful next steps
 
