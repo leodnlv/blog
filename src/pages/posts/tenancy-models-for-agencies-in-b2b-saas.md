@@ -163,10 +163,10 @@ CREATE TABLE tenants (
 );
 
 CREATE TABLE memberships (
-  tenant_id UUID NOT NULL REFERENCES tenants ON DELETE CASCADE,
-  user_id   UUID NOT NULL REFERENCES users ON DELETE CASCADE,
-  role      TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
-  agency_id UUID REFERENCES organizations,
+  tenant_id     UUID NOT NULL REFERENCES tenants ON DELETE CASCADE,
+  user_id       UUID NOT NULL REFERENCES users ON DELETE CASCADE,
+  role          TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
+  source_org_id UUID NOT NULL REFERENCES organizations,
   PRIMARY KEY (tenant_id, user_id)
 );
 ```
@@ -174,7 +174,7 @@ CREATE TABLE memberships (
 A few choices worth pointing out:
 
 - **Users don't belong to a tenant.** They belong to tenants through `memberships`, so one login can work across many tenants. Agency employees need this from day one.
-- **`agency_id` records why a user has access.** `NULL` means the tenant's own organization invited them. A value means an agency put them there. This one nullable column is what makes clean offboarding possible.
+- **`source_org_id` records why a user has access.** It's the organization the user represents in this tenant: the owner for its own staff, an agency for people the agency put there. It's stored on every membership rather than inferred from `owner_org_id`, so it stays true when the tenant changes hands. This one column is what makes clean offboarding possible.
 
 Every table that holds customer content carries a `tenant_id`, and nothing else about ownership:
 
@@ -201,20 +201,20 @@ VALUES ('Foo campaigns', :agency_id),
        ('Bar campaigns', :agency_id);
 ```
 
-Memberships have `agency_id = NULL`, because the owner invited its own staff.
+Memberships have `source_org_id = :agency_id`, because the people working in these tenants are the agency's own staff.
 
 In Part 1, nothing linked these tenants to each other. Here the shared `owner_org_id` already does, so even a product that hasn't built Option 3 yet knows both tenants belong to the same agency.
 
 **Option 3 – the agency as a supertenant.** The rows are the same as in Option 2. What changes is behaviour: admins of the agency organization manage members in every tenant it owns, and billing can roll up by `owner_org_id`. Moving an agency from Option 2 to Option 3 is a product change, not a data migration.
 
-**Option 4 – the client is the tenant.** The client owns and pays. Agency employees are ordinary members. If your product knows which agency they came from, record it. If it doesn't, they look like any other member, and that's exactly the Option 4 offboarding problem.
+**Option 4 – the client is the tenant.** The client owns and pays. Agency employees are ordinary members. If your product knows which agency they came from, record it. If it doesn't, the only value left is the client's own id, they look like any other member, and that's exactly the Option 4 offboarding problem.
 
 ```sql
 INSERT INTO tenants (name, owner_org_id)
 VALUES ('Foo', :foo_id);
 
-INSERT INTO memberships (tenant_id, user_id, role, agency_id)
-VALUES (:foo_tenant_id, :foo_employee_id, 'admin', NULL),
+INSERT INTO memberships (tenant_id, user_id, role, source_org_id)
+VALUES (:foo_tenant_id, :foo_employee_id, 'admin', :foo_id),
        (:foo_tenant_id, :agency_employee_id, 'editor', :agency_id);
 ```
 
@@ -227,12 +227,12 @@ This is where the schema pays for itself. When Foo ends its contract with the ag
 ```sql
 DELETE FROM memberships
 WHERE tenant_id = :foo_tenant_id
-  AND agency_id = :agency_id;
+  AND source_org_id = :agency_id;
 ```
 
 Foo's own employees are untouched. Nobody has to compare a member list against a spreadsheet of agency staff.
 
-Without `agency_id`, this is the Option 4 problem from Part 1: a person at Foo going through the member list, guessing who came from the agency.
+Without `source_org_id`, this is the Option 4 problem from Part 1: a person at Foo going through the member list, guessing who came from the agency.
 
 ### Changing who owns a tenant
 
