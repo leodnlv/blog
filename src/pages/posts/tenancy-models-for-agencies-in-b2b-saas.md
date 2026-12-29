@@ -10,7 +10,7 @@ Most B2B SaaS products start with a simple assumption: a customer signs up, gets
 
 That assumption holds until the first agency shows up.
 
-Agencies do work for other companies. When they adopt your product, the company that pays, the company whose content lives in the tenant, and the people who log in can be three different parties. Some of those people work in several tenants at once. Some of them should lose access the day a contract ends, and nobody in your product will know that a contract ended.
+Agencies do work for other companies. When they adopt your product, the company that pays and the company whose content lives in the tenant are often not the same. Some users work in several tenants at once. Others should lose access when a contract ends.
 
 None of this is rare. Marketing, design, staffing, software development, accounting and legal work are routinely outsourced. If your product sells to businesses, some of your customers are already agencies, or are already working with one inside your product. The question is whether your data model knows about it.
 
